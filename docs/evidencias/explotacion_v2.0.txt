@@ -1,0 +1,17 @@
+Explotación local de SecureDocs v2.0 contra http://127.0.0.1:5000
+
+[PROTEGIDO] H6 Evasión del MFA: tras la contraseña, GET /panel sin código TOTP responde 302
+[PROTEGIDO] H1 Inyección SQL: estudiante busca "x%' OR 1=1 --" y ve 0 documentos privados ajenos []
+[PROTEGIDO] H2 IDOR: estudiante pide /documentos/3 (privado de otro usuario) y recibe 403
+[PROTEGIDO] H3 Función de administración sin rol: estudiante pide /admin/usuarios y recibe 403
+[PROTEGIDO] H4 Hash débil: hash guardado de docente = $argon2id$v=19$m=65536,t=3,p=4$nXrIc1hct...
+[PROTEGIDO] H5 Enumeración de usuarios: usuario inexistente: 'Usuario o contraseña incorrectos.'; contraseña errada: 'Usuario o contraseña incorrectos.'
+[PROTEGIDO] H5 Sin límite de intentos: tras 10 fallos, la contraseña correcta responde 429
+[PROTEGIDO] H9 XSS almacenado: el título llega escapado al listado del estudiante
+[PROTEGIDO] H10 Archivo .php aceptado y público: subida de shell.php y GET anónimo a /static/uploads/shell.php responde 404
+[PROTEGIDO] H10 Sin límite de tamaño: subida de 50 MB responde 413
+[PROTEGIDO] H8 CSRF: POST sin token desde otro origen para crear un admin responde 400
+[PROTEGIDO] H11 Traza de error expuesta: /documentos/999 responde 404 con una página genérica
+[PROTEGIDO] H11 Cabeceras de seguridad: presentes
+[PROTEGIDO] H12 Sin bitácora: eventos registrados durante esta prueba: 22
+[PROTEGIDO] H7 Sesión no invalidada: cookie copiada antes de salir, reutilizada después: 302

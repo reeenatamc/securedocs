@@ -48,7 +48,8 @@ def save_html(base, name, label, html):
     # La traza de error expone rutas del equipo; se recortan antes de guardar la evidencia.
     for local in (ROOT, ROOT.replace("\\", "/")):
         html = html.replace(os.path.dirname(local), "...")
-    with open(os.path.join(HTML_DIR, f"{name}_{label}.html"), "w", encoding="utf-8") as fh:
+    filename = f"{name}_{label}.html" if label else f"{name}.html"
+    with open(os.path.join(HTML_DIR, filename), "w", encoding="utf-8") as fh:
         fh.write(html)
 
 

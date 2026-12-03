@@ -1,0 +1,26 @@
+============================= test session starts =============================
+testpaths: tests
+plugins: platformdirs-4.14.9
+collecting ... collected 19 items
+
+tests/test_seguridad.py::test_cp01_login_no_revela_si_el_usuario_existe PASSED [  5%]
+tests/test_seguridad.py::test_cp02_bloqueo_tras_cinco_intentos_fallidos PASSED [ 10%]
+tests/test_seguridad.py::test_cp03_estudiante_no_accede_a_admin PASSED   [ 15%]
+tests/test_seguridad.py::test_cp04_inyeccion_sql_sin_efecto PASSED       [ 21%]
+tests/test_seguridad.py::test_cp05_contrasena_guardada_con_argon2id PASSED [ 26%]
+tests/test_seguridad.py::test_cp06_estudiante_no_ve_documento_privado_ajeno PASSED [ 31%]
+tests/test_seguridad.py::test_cp06_docente_no_edita_documento_de_otro_docente PASSED [ 36%]
+tests/test_seguridad.py::test_cp07_formulario_sin_token_csrf_es_rechazado PASSED [ 42%]
+tests/test_seguridad.py::test_cp08_archivo_malicioso_rechazado PASSED    [ 47%]
+tests/test_seguridad.py::test_cp08_archivo_valido_se_guarda_cifrado_con_nombre_aleatorio PASSED [ 52%]
+tests/test_seguridad.py::test_cp08_archivos_no_quedan_en_carpeta_publica PASSED [ 57%]
+tests/test_seguridad.py::test_cp09_xss_almacenado_en_titulo PASSED       [ 63%]
+tests/test_seguridad.py::test_cp10_no_se_puede_saltar_el_mfa PASSED      [ 68%]
+tests/test_seguridad.py::test_cp11_cookie_vieja_no_sirve_despues_de_salir PASSED [ 73%]
+tests/test_seguridad.py::test_cp11_sesion_expira_por_inactividad PASSED  [ 78%]
+tests/test_seguridad.py::test_cp12_cabeceras_y_cookies PASSED            [ 84%]
+tests/test_seguridad.py::test_cp12_secreto_desde_el_entorno_y_sin_debug PASSED [ 89%]
+tests/test_seguridad.py::test_cp12_error_sin_traza PASSED                [ 94%]
+tests/test_seguridad.py::test_cp13_bitacora_registra_y_detecta_alteraciones PASSED [100%]
+
+============================= 19 passed in 30.37s =============================
