@@ -1,0 +1,17 @@
+Explotación local de SecureDocs v1.0 contra http://127.0.0.1:5000
+
+[VULNERABLE] H6 Evasión del MFA: tras la contraseña, GET /panel sin código TOTP responde 200
+[VULNERABLE] H1 Inyección SQL: estudiante busca "x%' OR 1=1 --" y ve 2 documentos privados ajenos ['Banco de preguntas', 'Notas parciales']
+[VULNERABLE] H2 IDOR: estudiante pide /documentos/3 (privado de otro usuario) y recibe 200
+[VULNERABLE] H3 Función de administración sin rol: estudiante pide /admin/usuarios y recibe 200
+[VULNERABLE] H4 Hash débil: hash guardado de docente = 4c30fcf6d4239f57363644eaeac293e1...
+[VULNERABLE] H5 Enumeración de usuarios: usuario inexistente: 'El usuario no existe.'; contraseña errada: 'La contraseña es incorrecta.'
+[VULNERABLE] H5 Sin límite de intentos: tras 10 fallos, la contraseña correcta responde 302
+[VULNERABLE] H9 XSS almacenado: el título con <img onerror> llega sin escapar al listado del estudiante
+[VULNERABLE] H10 Archivo .php aceptado y público: subida de shell.php y GET anónimo a /static/uploads/shell.php responde 200
+[VULNERABLE] H10 Sin límite de tamaño: subida de 50 MB responde 302
+[VULNERABLE] H8 CSRF: POST sin token desde otro origen para crear un admin responde 302
+[VULNERABLE] H11 Traza de error expuesta: /documentos/999 responde 500 con la traza completa y el depurador de Werkzeug
+[VULNERABLE] H11 Cabeceras de seguridad: faltan ['Content-Security-Policy', 'X-Frame-Options', 'X-Content-Type-Options']
+[VULNERABLE] H12 Sin bitácora: eventos registrados durante esta prueba: 0
+[VULNERABLE] H7 Sesión no invalidada: cookie copiada antes de salir, reutilizada después: 200
