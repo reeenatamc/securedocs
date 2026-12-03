@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if user else 'Nuevo' }} usuario{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ 'Editar usuario ' ~ user.username if user else 'Nuevo usuario' }}</h1>
+<form method="post" class="col-md-6" autocomplete="off">
+  {% if not user %}
+  <div class="mb-3"><label class="form-label" for="username">Usuario</label>
+    <input class="form-control" id="username" name="username" required maxlength="40"></div>
+  {% endif %}
+  <div class="mb-3"><label class="form-label" for="full_name">Nombre completo</label>
+    <input class="form-control" id="full_name" name="full_name" value="{{ user.full_name if user else '' }}" required maxlength="120"></div>
+  <div class="mb-3"><label class="form-label" for="email">Correo</label>
+    <input class="form-control" id="email" name="email" type="email" value="{{ user.email if user else '' }}" required maxlength="120"></div>
+  <div class="mb-3"><label class="form-label" for="role">Rol</label>
+    <select class="form-select" id="role" name="role">
+      {% for key, name in roles.items() %}
+      <option value="{{ key }}" {% if user and user.role == key %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select></div>
+  {% if user %}
+  <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="active" name="active" {% if user.active %}checked{% endif %}>
+    <label class="form-check-label" for="active">Cuenta activa</label></div>
+  {% else %}
+  <div class="mb-3"><label class="form-label" for="password">Contraseña inicial</label>
+    <input class="form-control" id="password" name="password" type="password" required></div>
+  {% endif %}
+  <button class="btn btn-primary" type="submit">Guardar</button>
+  <a class="btn btn-link" href="{{ url_for('admin.users') }}">Cancelar</a>
+</form>
+{% endblock %}
