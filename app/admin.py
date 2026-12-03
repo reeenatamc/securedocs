@@ -1,10 +1,10 @@
 import re
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
-from flask_login import login_required
 
 from . import db
 from .models import ROLES, User
+from .security import role_required
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -28,14 +28,14 @@ def validate_user_form(form, new=True):
 
 
 @bp.route("/usuarios")
-@login_required
+@role_required("admin")
 def users():
     all_users = User.query.order_by(User.username).all()
     return render_template("admin/users.html", users=all_users)
 
 
 @bp.route("/usuarios/nuevo", methods=["GET", "POST"])
-@login_required
+@role_required("admin")
 def new_user():
     if request.method == "POST":
         errors = validate_user_form(request.form)
@@ -60,7 +60,7 @@ def new_user():
 
 
 @bp.route("/usuarios/<int:user_id>/editar", methods=["GET", "POST"])
-@login_required
+@role_required("admin")
 def edit_user(user_id):
     user = db.session.get(User, user_id)
     if request.method == "POST":

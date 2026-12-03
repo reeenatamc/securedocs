@@ -16,6 +16,7 @@ from sqlalchemy import or_, select
 
 from . import db
 from .models import Document, User, assignments
+from .security import role_required
 
 bp = Blueprint("docs", __name__, url_prefix="/documentos")
 
@@ -99,10 +100,8 @@ def _students():
 
 
 @bp.route("/nuevo", methods=["GET", "POST"])
-@login_required
+@role_required("admin", "docente")
 def new_document():
-    if current_user.role not in ("admin", "docente"):
-        abort(403)
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
