@@ -86,9 +86,10 @@ def record_attempt(username, ip, success):
 
 def burn_hash_time(password):
     """Verifica contra un hash de relleno para que un usuario inexistente tarde lo mismo."""
+    # El resultado se descarta a propósito; solo importa el tiempo que tarda.
     try:
         hasher.verify(DUMMY_HASH, password)
-    except Exception:  # nosec B110 - el resultado se descarta a propósito
+    except Exception:  # nosec B110
         pass
 
 
