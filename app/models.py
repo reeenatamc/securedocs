@@ -29,6 +29,7 @@ class User(UserMixin, db.Model):
     active = db.Column(db.Boolean, nullable=False, default=True)
     totp_secret = db.Column(db.String(64))
     totp_confirmed = db.Column(db.Boolean, nullable=False, default=False)
+    totp_last_counter = db.Column(db.Integer)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     documents = db.relationship("Document", back_populates="owner")

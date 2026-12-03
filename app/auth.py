@@ -1,4 +1,6 @@
+import hmac
 import math
+import time
 
 import pyotp
 import segno
@@ -18,6 +20,50 @@ from .security import (
 bp = Blueprint("auth", __name__)
 
 GENERIC_ERROR = "Usuario o contraseña incorrectos."
+PENDING_TTL = 300  # segundos para escribir el código TOTP después de la contraseña
+
+
+def _pending_user():
+    """Usuario que ya pasó la contraseña y espera el segundo factor."""
+    data = session.get("pre_mfa")
+    if not data or time.time() - data["at"] > PENDING_TTL:
+        session.pop("pre_mfa", None)
+        return None
+    user = db.session.get(User, data["uid"])
+    return user if user is not None and user.active else None
+
+
+def _verify_totp(user, code):
+    """Acepta el código actual o el de la ventana vecina, y nunca el mismo dos veces."""
+    totp = pyotp.TOTP(user.totp_secret)
+    now = time.time()
+    for drift in (0, -1, 1):
+        when = now + drift * totp.interval
+        if hmac.compare_digest(totp.at(when), code):
+            counter = int(when // totp.interval)
+            if user.totp_last_counter and counter <= user.totp_last_counter:
+                return False
+            user.totp_last_counter = counter
+            db.session.commit()
+            return True
+    return False
+
+
+def _finish_login(user):
+    record_attempt(user.username, client_ip(), success=True)
+    session.clear()
+    login_user(user)
+    return redirect(url_for("auth.panel"))
+
+
+def _mfa_failed(user):
+    record_attempt(user.username, client_ip(), success=False)
+    if lockout_remaining(user.username, client_ip()):
+        session.clear()
+        flash("Cuenta bloqueada temporalmente por intentos fallidos.", "danger")
+        return redirect(url_for("auth.login"))
+    flash("Código incorrecto.", "danger")
+    return None
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -49,8 +95,9 @@ def login():
             flash(GENERIC_ERROR, "danger")
             return render_template("auth/login.html", username=username), 401
 
-        record_attempt(username, ip, success=True)
-        login_user(user)
+        # La sesión solo queda iniciada después del segundo factor.
+        session.clear()
+        session["pre_mfa"] = {"uid": user.id, "at": time.time()}
         if not user.totp_confirmed:
             return redirect(url_for("auth.mfa_setup"))
         return redirect(url_for("auth.mfa"))
@@ -59,34 +106,46 @@ def login():
 
 
 @bp.route("/mfa", methods=["GET", "POST"])
-@login_required
 def mfa():
+    user = _pending_user()
+    if user is None:
+        flash("Inicia sesión para continuar.", "info")
+        return redirect(url_for("auth.login"))
+    if not user.totp_confirmed:
+        return redirect(url_for("auth.mfa_setup"))
+
     if request.method == "POST":
         code = request.form.get("code", "").strip()
-        if pyotp.TOTP(current_user.totp_secret).verify(code):
-            session["mfa_ok"] = True
-            return redirect(url_for("auth.panel"))
-        flash("Código incorrecto.", "danger")
+        if _verify_totp(user, code):
+            return _finish_login(user)
+        blocked = _mfa_failed(user)
+        if blocked:
+            return blocked
     return render_template("auth/mfa.html")
 
 
 @bp.route("/mfa/configurar", methods=["GET", "POST"])
-@login_required
 def mfa_setup():
-    user = current_user
+    user = _pending_user()
+    if user is None:
+        flash("Inicia sesión para continuar.", "info")
+        return redirect(url_for("auth.login"))
+    if user.totp_confirmed:
+        return redirect(url_for("auth.mfa"))
     if not user.totp_secret:
         user.totp_secret = pyotp.random_base32()
         db.session.commit()
 
     if request.method == "POST":
         code = request.form.get("code", "").strip()
-        if pyotp.TOTP(user.totp_secret).verify(code):
+        if _verify_totp(user, code):
             user.totp_confirmed = True
             db.session.commit()
-            session["mfa_ok"] = True
             flash("Segundo factor activado.", "success")
-            return redirect(url_for("auth.panel"))
-        flash("Código incorrecto.", "danger")
+            return _finish_login(user)
+        blocked = _mfa_failed(user)
+        if blocked:
+            return blocked
 
     uri = pyotp.TOTP(user.totp_secret).provisioning_uri(
         name=user.email, issuer_name="SecureDocs"
