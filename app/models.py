@@ -78,6 +78,16 @@ class Document(db.Model):
     assigned_to = db.relationship("User", secondary=assignments)
 
 
+class LoginAttempt(db.Model):
+    __tablename__ = "login_attempts"
+
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), index=True, nullable=False)
+    ip = db.Column(db.String(45), index=True, nullable=False)
+    success = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, index=True, default=datetime.utcnow)
+
+
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))

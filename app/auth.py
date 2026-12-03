@@ -1,3 +1,5 @@
+import math
+
 import pyotp
 import segno
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
@@ -5,9 +7,17 @@ from flask_login import current_user, login_required, login_user, logout_user
 
 from . import db
 from .models import Document, User
-from .security import password_problems
+from .security import (
+    burn_hash_time,
+    client_ip,
+    lockout_remaining,
+    password_problems,
+    record_attempt,
+)
 
 bp = Blueprint("auth", __name__)
+
+GENERIC_ERROR = "Usuario o contraseña incorrectos."
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -16,17 +26,30 @@ def login():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
+        ip = client_ip()
+
+        remaining = lockout_remaining(username, ip)
+        if remaining:
+            minutes = math.ceil(remaining / 60)
+            flash(
+                f"Cuenta bloqueada temporalmente por intentos fallidos. "
+                f"Intenta de nuevo en {minutes} min.",
+                "danger",
+            )
+            return render_template("auth/login.html", username=username), 429
+
         user = User.query.filter_by(username=username).first()
         if user is None:
-            flash("El usuario no existe.", "danger")
-            return render_template("auth/login.html", username=username), 401
-        if not user.check_password(password):
-            flash("La contraseña es incorrecta.", "danger")
-            return render_template("auth/login.html", username=username), 401
-        if not user.active:
-            flash("La cuenta está desactivada.", "danger")
+            burn_hash_time(password)
+            valid = False
+        else:
+            valid = user.check_password(password) and user.active
+        if not valid:
+            record_attempt(username, ip, success=False)
+            flash(GENERIC_ERROR, "danger")
             return render_template("auth/login.html", username=username), 401
 
+        record_attempt(username, ip, success=True)
         login_user(user)
         if not user.totp_confirmed:
             return redirect(url_for("auth.mfa_setup"))

@@ -1,8 +1,17 @@
 """Controles de seguridad compartidos por los blueprints."""
+from datetime import datetime, timedelta
 from functools import wraps
 
-from flask import abort
+from flask import abort, request
 from flask_login import current_user, login_required
+
+from . import db
+from .models import LoginAttempt, hasher
+
+MAX_FAILURES = 5
+IP_MAX_FAILURES = 20
+WINDOW = timedelta(minutes=30)
+DUMMY_HASH = hasher.hash("valor-de-relleno-para-igualar-tiempos")
 
 
 COMMON_PASSWORDS = {
@@ -39,3 +48,44 @@ def role_required(*roles):
         return wrapped
 
     return decorator
+
+
+def client_ip():
+    return request.remote_addr or "desconocida"
+
+
+def _lock_seconds(query, threshold):
+    failures = query.count()
+    if failures < threshold:
+        return 0
+    last = query.order_by(LoginAttempt.created_at.desc()).first().created_at
+    minutes = min(2 ** (failures - threshold), 30)
+    remaining = last + timedelta(minutes=minutes) - datetime.utcnow()
+    return max(0, int(remaining.total_seconds()))
+
+
+def lockout_remaining(username, ip):
+    """Segundos de bloqueo pendientes. Cada fallo después del quinto duplica la espera."""
+    since = datetime.utcnow() - WINDOW
+    recent = LoginAttempt.query.filter(
+        LoginAttempt.success.is_(False), LoginAttempt.created_at >= since
+    )
+    return max(
+        _lock_seconds(recent.filter(LoginAttempt.username == username), MAX_FAILURES),
+        _lock_seconds(recent.filter(LoginAttempt.ip == ip), IP_MAX_FAILURES),
+    )
+
+
+def record_attempt(username, ip, success):
+    db.session.add(LoginAttempt(username=username, ip=ip, success=success))
+    if success:
+        LoginAttempt.query.filter_by(username=username, success=False).delete()
+    db.session.commit()
+
+
+def burn_hash_time(password):
+    """Verifica contra un hash de relleno para que un usuario inexistente tarde lo mismo."""
+    try:
+        hasher.verify(DUMMY_HASH, password)
+    except Exception:  # nosec B110 - el resultado se descarta a propósito
+        pass
