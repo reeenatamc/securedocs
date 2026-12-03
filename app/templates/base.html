@@ -16,6 +16,7 @@
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docs.list_documents') }}">Documentos</a></li>
       {% if current_user.role == 'admin' %}
       <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.users') }}">Usuarios</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.audit_log') }}">Bitácora</a></li>
       {% endif %}
     </ul>
     <span class="navbar-text text-white me-3">{{ current_user.full_name }} ({{ current_user.role_name }})</span>

@@ -1,3 +1,4 @@
+import hashlib
 import secrets
 from datetime import datetime
 
@@ -98,6 +99,36 @@ class LoginAttempt(db.Model):
     ip = db.Column(db.String(45), index=True, nullable=False)
     success = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, index=True, default=datetime.utcnow)
+
+
+class AuditLog(db.Model):
+    """Bitácora encadenada: cada registro guarda el hash del anterior."""
+
+    __tablename__ = "audit_log"
+
+    id = db.Column(db.Integer, primary_key=True)
+    created_at = db.Column(db.DateTime, nullable=False)
+    user_id = db.Column(db.Integer)
+    username = db.Column(db.String(80), default="")
+    action = db.Column(db.String(40), nullable=False)
+    detail = db.Column(db.String(500), default="")
+    ip = db.Column(db.String(45), default="")
+    prev_hash = db.Column(db.String(64), nullable=False)
+    hash = db.Column(db.String(64), nullable=False)
+
+    def compute_hash(self):
+        payload = "|".join(
+            [
+                self.prev_hash,
+                self.created_at.isoformat(),
+                str(self.user_id or ""),
+                self.username or "",
+                self.action,
+                self.detail or "",
+                self.ip or "",
+            ]
+        )
+        return hashlib.sha256(payload.encode()).hexdigest()
 
 
 @login_manager.user_loader

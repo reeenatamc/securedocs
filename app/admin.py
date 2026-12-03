@@ -3,8 +3,8 @@ import re
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from . import db
-from .models import ROLES, User
-from .security import password_problems, role_required
+from .models import ROLES, AuditLog, User
+from .security import audit, password_problems, role_required, verify_chain
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -54,6 +54,7 @@ def new_user():
             user.set_password(request.form["password"])
             db.session.add(user)
             db.session.commit()
+            audit("usuario_creado", f"{user.username} rol={user.role}")
             flash("Usuario creado.", "success")
             return redirect(url_for("admin.users"))
     return render_template("admin/user_form.html", user=None, roles=ROLES)
@@ -62,7 +63,7 @@ def new_user():
 @bp.route("/usuarios/<int:user_id>/editar", methods=["GET", "POST"])
 @role_required("admin")
 def edit_user(user_id):
-    user = db.session.get(User, user_id)
+    user = db.get_or_404(User, user_id)
     if request.method == "POST":
         errors = validate_user_form(request.form, new=False)
         if errors:
@@ -74,9 +75,23 @@ def edit_user(user_id):
             active = request.form.get("active") == "on"
             if user.role != request.form["role"] or user.active != active:
                 user.rotate_session()
+                audit(
+                    "usuario_editado",
+                    f"{user.username} rol {user.role}->{request.form['role']} activo={active}",
+                )
             user.role = request.form["role"]
             user.active = active
             db.session.commit()
             flash("Usuario actualizado.", "success")
             return redirect(url_for("admin.users"))
     return render_template("admin/user_form.html", user=user, roles=ROLES)
+
+
+@bp.route("/bitacora")
+@role_required("admin")
+def audit_log():
+    entries = AuditLog.query.order_by(AuditLog.id.desc()).limit(200).all()
+    intact, broken_id = verify_chain()
+    return render_template(
+        "admin/audit.html", entries=entries, intact=intact, broken_id=broken_id
+    )

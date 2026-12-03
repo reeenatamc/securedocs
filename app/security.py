@@ -7,7 +7,7 @@ from flask import abort, flash, redirect, request, session, url_for
 from flask_login import current_user, login_required, logout_user
 
 from . import db
-from .models import LoginAttempt, hasher
+from .models import AuditLog, LoginAttempt, hasher
 
 MAX_FAILURES = 5
 IP_MAX_FAILURES = 20
@@ -104,6 +104,38 @@ ERRORS = {
 }
 
 
+GENESIS = "0" * 64
+
+
+def audit(action, detail="", user=None, username=""):
+    """Agrega un evento a la bitácora enlazándolo con el hash del anterior."""
+    if user is None and current_user.is_authenticated:
+        user = current_user
+    last = AuditLog.query.order_by(AuditLog.id.desc()).first()
+    entry = AuditLog(
+        created_at=datetime.utcnow().replace(microsecond=0),
+        user_id=user.id if user else None,
+        username=user.username if user else username,
+        action=action,
+        detail=detail[:500],
+        ip=client_ip(),
+        prev_hash=last.hash if last else GENESIS,
+    )
+    entry.hash = entry.compute_hash()
+    db.session.add(entry)
+    db.session.commit()
+
+
+def verify_chain():
+    """Devuelve (True, None) si la cadena está intacta o (False, id) del primer registro alterado."""
+    prev = GENESIS
+    for entry in AuditLog.query.order_by(AuditLog.id):
+        if entry.prev_hash != prev or entry.compute_hash() != entry.hash:
+            return False, entry.id
+        prev = entry.hash
+    return True, None
+
+
 def init_security(app):
     from flask import render_template
     from flask_wtf.csrf import CSRFError
@@ -121,6 +153,8 @@ def init_security(app):
 
     def error_page(code):
         def handler(error):
+            if code == 403:
+                audit("acceso_denegado", f"{request.method} {request.path}")
             title, message = ERRORS[code]
             return render_template("errors.html", title=title, message=message), code
 
@@ -131,6 +165,7 @@ def init_security(app):
 
     @app.errorhandler(CSRFError)
     def csrf_error(error):
+        audit("csrf_rechazado", f"{request.method} {request.path}")
         return (
             render_template(
                 "errors.html",
@@ -146,6 +181,9 @@ def init_security(app):
             return None
         now = time.time()
         if now - session.get("last_seen", 0) > app.config["IDLE_TIMEOUT"]:
+            audit("sesion_expirada")
+            current_user.rotate_session()
+            db.session.commit()
             logout_user()
             session.clear()
             flash("La sesión se cerró por inactividad.", "info")

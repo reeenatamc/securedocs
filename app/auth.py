@@ -10,6 +10,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 from . import db
 from .models import Document, User
 from .security import (
+    audit,
     burn_hash_time,
     client_ip,
     lockout_remaining,
@@ -51,6 +52,7 @@ def _verify_totp(user, code):
 
 def _finish_login(user):
     record_attempt(user.username, client_ip(), success=True)
+    audit("login_ok", user=user)
     session.clear()
     login_user(user)
     session["last_seen"] = time.time()
@@ -59,6 +61,7 @@ def _finish_login(user):
 
 def _mfa_failed(user):
     record_attempt(user.username, client_ip(), success=False)
+    audit("mfa_fallido", user=user)
     if lockout_remaining(user.username, client_ip()):
         session.clear()
         flash("Cuenta bloqueada temporalmente por intentos fallidos.", "danger")
@@ -78,6 +81,7 @@ def login():
         remaining = lockout_remaining(username, ip)
         if remaining:
             minutes = math.ceil(remaining / 60)
+            audit("login_bloqueado", f"usuario={username}", username=username)
             flash(
                 f"Cuenta bloqueada temporalmente por intentos fallidos. "
                 f"Intenta de nuevo en {minutes} min.",
@@ -93,6 +97,7 @@ def login():
             valid = user.check_password(password) and user.active
         if not valid:
             record_attempt(username, ip, success=False)
+            audit("login_fallido", f"usuario={username}", username=username)
             flash(GENERIC_ERROR, "danger")
             return render_template("auth/login.html", username=username), 401
 
@@ -158,6 +163,7 @@ def mfa_setup():
 @bp.route("/logout")
 def logout():
     if current_user.is_authenticated:
+        audit("logout")
         current_user.rotate_session()
         db.session.commit()
     logout_user()
@@ -199,6 +205,7 @@ def change_password():
             # Las demás sesiones abiertas de esta cuenta quedan invalidadas.
             login_user(user)
             session["last_seen"] = time.time()
+            audit("clave_cambiada")
             flash("Contraseña actualizada.", "success")
             return redirect(url_for("auth.panel"))
     return render_template("auth/password.html")

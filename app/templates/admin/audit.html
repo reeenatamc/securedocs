@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Bitácora{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Bitácora de auditoría</h1>
+{% if intact %}
+<div class="alert alert-success">La cadena de hashes está íntegra.</div>
+{% else %}
+<div class="alert alert-danger">La cadena se rompe en el registro {{ broken_id }}: la bitácora fue alterada.</div>
+{% endif %}
+<table class="table table-bordered table-sm bg-white small">
+  <thead class="table-light"><tr><th>#</th><th>Fecha (UTC)</th><th>Usuario</th><th>Evento</th><th>Detalle</th><th>IP</th><th>Hash</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+    <tr>
+      <td>{{ e.id }}</td><td>{{ e.created_at.strftime('%d/%m/%Y %H:%M:%S') }}</td><td>{{ e.username }}</td>
+      <td>{{ e.action }}</td><td>{{ e.detail }}</td><td>{{ e.ip }}</td><td><code>{{ e.hash[:12] }}</code></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -17,7 +17,7 @@ from werkzeug.utils import secure_filename
 
 from . import db
 from .models import Document, User, assignments
-from .security import role_required
+from .security import audit, role_required
 from .storage import (
     MAX_SIZE_MB,
     UploadError,
@@ -115,6 +115,7 @@ def download_document(doc_id):
 
 @bp.app_errorhandler(413)
 def too_large(error):
+    audit("subida_rechazada", f"más de {MAX_SIZE_MB} MB")
     return (
         render_template(
             "errors.html",
@@ -147,6 +148,7 @@ def new_document():
         try:
             validate_upload(original, data)
         except UploadError as error:
+            audit("subida_rechazada", f"{original}: {error}")
             flash(str(error), "danger")
             return render_template("docs/form.html", doc=None, students=_students()), 400
         else:
@@ -164,6 +166,7 @@ def new_document():
             doc.assigned_to = User.query.filter(User.id.in_(ids)).all()
             db.session.add(doc)
             db.session.commit()
+            audit("documento_subido", f"id={doc.id} {original}")
             flash("Documento subido.", "success")
             return redirect(url_for("docs.view_document", doc_id=doc.id))
     return render_template("docs/form.html", doc=None, students=_students())
@@ -180,6 +183,7 @@ def edit_document(doc_id):
         ids = request.form.getlist("assigned")
         doc.assigned_to = User.query.filter(User.id.in_(ids)).all()
         db.session.commit()
+        audit("documento_editado", f"id={doc.id}")
         flash("Documento actualizado.", "success")
         return redirect(url_for("docs.view_document", doc_id=doc.id))
     return render_template("docs/form.html", doc=doc, students=_students())
@@ -192,5 +196,6 @@ def delete_document(doc_id):
     delete_file(doc.filename)
     db.session.delete(doc)
     db.session.commit()
+    audit("documento_eliminado", f"id={doc_id}")
     flash("Documento eliminado.", "info")
     return redirect(url_for("docs.list_documents"))
