@@ -10,6 +10,7 @@
         <div class="text-center mb-3"><img src="{{ qr }}" alt="Código QR TOTP"></div>
         <p class="small text-muted">Si no puedes escanear, ingresa el secreto <code>{{ secret }}</code>.</p>
         <form method="post" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input class="form-control form-control-lg text-center mb-3" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
           <button class="btn btn-primary w-100" type="submit">Activar</button>
         </form>

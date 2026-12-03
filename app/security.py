@@ -93,6 +93,20 @@ def burn_hash_time(password):
 
 
 def init_security(app):
+    from flask import render_template
+    from flask_wtf.csrf import CSRFError
+
+    @app.errorhandler(CSRFError)
+    def csrf_error(error):
+        return (
+            render_template(
+                "errors.html",
+                title="Solicitud rechazada",
+                message="El formulario expiró o no viene de esta aplicación. Recarga la página e inténtalo otra vez.",
+            ),
+            400,
+        )
+
     @app.before_request
     def enforce_idle_timeout():
         if not current_user.is_authenticated:

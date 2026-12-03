@@ -3,6 +3,7 @@
 {% block content %}
 <h1 class="h3 mb-3">{{ 'Editar usuario ' ~ user.username if user else 'Nuevo usuario' }}</h1>
 <form method="post" class="col-md-6" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if not user %}
   <div class="mb-3"><label class="form-label" for="username">Usuario</label>
     <input class="form-control" id="username" name="username" required maxlength="40"></div>

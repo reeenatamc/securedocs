@@ -9,6 +9,7 @@
 {% if editable %}
 <a class="btn btn-outline-secondary" href="{{ url_for('docs.edit_document', doc_id=doc.id) }}">Editar</a>
 <form class="d-inline" method="post" action="{{ url_for('docs.delete_document', doc_id=doc.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <button class="btn btn-outline-danger" type="submit">Eliminar</button>
 </form>
 {% endif %}

@@ -3,6 +3,7 @@
 {% block content %}
 <h1 class="h3 mb-3">{{ 'Editar documento' if doc else 'Subir documento' }}</h1>
 <form method="post" enctype="multipart/form-data" class="col-md-8">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="mb-3"><label class="form-label" for="title">Título</label>
     <input class="form-control" id="title" name="title" value="{{ doc.title if doc else '' }}" required maxlength="150"></div>
   <div class="mb-3"><label class="form-label" for="description">Descripción</label>

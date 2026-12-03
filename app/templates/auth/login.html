@@ -7,6 +7,7 @@
       <div class="card-body p-4">
         <h1 class="h4 mb-3">Iniciar sesión</h1>
         <form method="post" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="mb-3">
             <label class="form-label" for="username">Usuario</label>
             <input class="form-control" id="username" name="username" value="{{ username or '' }}" required maxlength="40">
