@@ -1,21 +1,47 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% set content_width = 'content-wide' %}
 {% block title %}Bitácora{% endblock %}
+{% set tones = {
+  'login_ok': 'success', 'mfa_configurado': 'success',
+  'login_fallido': 'danger', 'mfa_fallido': 'danger', 'login_bloqueado': 'danger',
+  'acceso_denegado': 'danger', 'csrf_rechazado': 'danger', 'subida_rechazada': 'warning',
+  'sesion_expirada': 'neutral', 'logout': 'neutral',
+  'documento_subido': 'accent', 'documento_editado': 'accent', 'documento_eliminado': 'warning',
+  'usuario_creado': 'info', 'usuario_editado': 'info', 'clave_cambiada': 'info',
+} %}
 {% block content %}
-<h1 class="h3 mb-3">Bitácora de auditoría</h1>
+<header class="page-header">
+  <div>
+    <h1>Bitácora de auditoría</h1>
+    <p class="page-sub">Últimos {{ entries|length }} eventos. Cada registro guarda el hash del anterior, así que cualquier cambio rompe la cadena.</p>
+  </div>
+</header>
 {% if intact %}
-<div class="alert alert-success">La cadena de hashes está íntegra.</div>
+<div class="chain chain-ok">{{ icon('shield') }}<div><strong>La cadena de hashes está íntegra.</strong><span>Se verificaron todos los registros desde el primero.</span></div></div>
 {% else %}
-<div class="alert alert-danger">La cadena se rompe en el registro {{ broken_id }}: la bitácora fue alterada.</div>
+<div class="chain chain-broken">{{ icon('shield-alert') }}<div><strong>La cadena se rompe en el registro {{ broken_id }}: la bitácora fue alterada.</strong><span>Los registros desde ese punto no son confiables.</span></div></div>
 {% endif %}
-<table class="table table-bordered table-sm bg-white small">
-  <thead class="table-light"><tr><th>#</th><th>Fecha (UTC)</th><th>Usuario</th><th>Evento</th><th>Detalle</th><th>IP</th><th>Hash</th></tr></thead>
-  <tbody>
-  {% for e in entries %}
-    <tr>
-      <td>{{ e.id }}</td><td>{{ e.created_at.strftime('%d/%m/%Y %H:%M:%S') }}</td><td>{{ e.username }}</td>
-      <td>{{ e.action }}</td><td>{{ e.detail }}</td><td>{{ e.ip }}</td><td><code>{{ e.hash[:12] }}</code></td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+<section class="panel">
+  <div class="table-responsive">
+    <table class="table data-table audit-table">
+      <thead><tr><th>#</th><th>Fecha (UTC)</th><th>Usuario</th><th>Evento</th><th>Detalle</th><th>IP</th><th>Hash</th></tr></thead>
+      <tbody>
+      {% for e in entries %}
+        <tr class="{{ 'row-broken' if not intact and e.id >= broken_id }}">
+          <td class="mono muted">{{ e.id }}</td>
+          <td class="text-nowrap"><span class="date">{{ e.created_at.strftime('%d/%m/%Y') }}</span> <span class="mono muted">{{ e.created_at.strftime('%H:%M:%S') }}</span></td>
+          <td>{% if e.username %}{{ e.username }}{% else %}<span class="muted">anónimo</span>{% endif %}</td>
+          <td><span class="event tone-{{ tones.get(e.action, 'neutral') }}">{{ e.action }}</span></td>
+          <td class="detail">{{ e.detail }}</td>
+          <td class="mono muted text-nowrap">{{ e.ip }}</td>
+          <td><code class="hash" title="{{ e.hash }}">{{ e.hash[:12] }}</code></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7"><div class="empty empty-inline"><h2>Sin eventos todavía.</h2></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}
