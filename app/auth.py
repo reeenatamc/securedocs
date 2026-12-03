@@ -5,6 +5,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 
 from . import db
 from .models import Document, User
+from .security import password_problems
 
 bp = Blueprint("auth", __name__)
 
@@ -100,8 +101,9 @@ def change_password():
             flash("La contraseña actual no coincide.", "danger")
         elif new != confirm:
             flash("Las contraseñas nuevas no coinciden.", "danger")
-        elif len(new) < 4:
-            flash("La contraseña debe tener al menos 4 caracteres.", "danger")
+        elif password_problems(new, current_user.username):
+            for problem in password_problems(new, current_user.username):
+                flash(problem, "danger")
         else:
             current_user.set_password(new)
             db.session.commit()

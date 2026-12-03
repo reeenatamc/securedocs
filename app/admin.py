@@ -4,7 +4,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from . import db
 from .models import ROLES, User
-from .security import role_required
+from .security import password_problems, role_required
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -22,8 +22,8 @@ def validate_user_form(form, new=True):
         errors.append("El nombre debe tener entre 3 y 120 caracteres.")
     if form.get("role") not in ROLES:
         errors.append("Rol no válido.")
-    if new and len(form.get("password", "")) < 4:
-        errors.append("La contraseña debe tener al menos 4 caracteres.")
+    if new:
+        errors.extend(password_problems(form.get("password", ""), form.get("username", "")))
     return errors
 
 

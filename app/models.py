@@ -1,9 +1,14 @@
-import hashlib
 from datetime import datetime
+
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
 
 from flask_login import UserMixin
 
 from . import db, login_manager
+
+# Argon2id con los parámetros por defecto de argon2-cffi (RFC 9106, perfil de baja memoria).
+hasher = PasswordHasher()
 
 ROLES = {
     "admin": "Administrador",
@@ -29,10 +34,16 @@ class User(UserMixin, db.Model):
     documents = db.relationship("Document", back_populates="owner")
 
     def set_password(self, password):
-        self.password_hash = hashlib.md5(password.encode()).hexdigest()
+        self.password_hash = hasher.hash(password)
 
     def check_password(self, password):
-        return self.password_hash == hashlib.md5(password.encode()).hexdigest()
+        try:
+            hasher.verify(self.password_hash, password)
+        except (VerificationError, InvalidHashError):
+            return False
+        if hasher.check_needs_rehash(self.password_hash):
+            self.set_password(password)
+        return True
 
     @property
     def role_name(self):
