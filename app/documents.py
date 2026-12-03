@@ -11,7 +11,7 @@ from flask import (
     url_for,
 )
 from flask_login import current_user, login_required
-from markupsafe import Markup
+from markupsafe import Markup, escape
 from sqlalchemy import or_, select
 
 from . import db
@@ -57,9 +57,12 @@ def get_document(doc_id, check):
 
 
 def highlight(title, term):
+    """Escapa el título y luego marca el término; nada del usuario llega como HTML."""
+    safe_title = escape(title)
     if not term:
-        return Markup(title)
-    return Markup(title.replace(term, f"<mark>{term}</mark>"))
+        return safe_title
+    safe_term = escape(term)
+    return safe_title.replace(safe_term, Markup("<mark>%s</mark>") % term)
 
 
 def save_file(filename, data):

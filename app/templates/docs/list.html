@@ -16,7 +16,7 @@
   <tbody>
   {% for doc, title_html in rows %}
     <tr>
-      <td><a href="{{ url_for('docs.view_document', doc_id=doc.id) }}">{{ title_html|safe }}</a></td>
+      <td><a href="{{ url_for('docs.view_document', doc_id=doc.id) }}">{{ title_html }}</a></td>
       <td>{{ doc.owner.full_name }}</td>
       <td>{{ doc.visibility }}</td>
       <td>{{ doc.created_at.strftime('%d/%m/%Y') }}</td>
