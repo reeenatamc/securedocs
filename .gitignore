@@ -6,3 +6,4 @@ app/static/uploads/
 __pycache__/
 *.pyc
 .pytest_cache/
+docs/evidencias/html/
