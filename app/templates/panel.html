@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Panel{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Hola, {{ current_user.full_name }}</h1>
+<div class="row g-3">
+  <div class="col-md-4"><div class="card"><div class="card-body">
+    <div class="text-muted small">Rol</div><div class="fs-4">{{ current_user.role_name }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body">
+    <div class="text-muted small">Documentos propios</div><div class="fs-4">{{ stats.mios }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body">
+    <div class="text-muted small">Documentos en el sistema</div><div class="fs-4">{{ stats.documentos }}</div></div></div></div>
+</div>
+<div class="mt-4">
+  <a class="btn btn-primary" href="{{ url_for('docs.list_documents') }}">Ver documentos</a>
+  {% if current_user.role in ('admin', 'docente') %}
+  <a class="btn btn-outline-primary" href="{{ url_for('docs.new_document') }}">Subir documento</a>
+  {% endif %}
+</div>
+{% endblock %}
