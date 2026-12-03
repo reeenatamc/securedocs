@@ -1,0 +1,86 @@
+Run started:2026-12-03 03:52:06.063356+00:00
+
+Test results:
+>> Issue: [B106:hardcoded_password_funcarg] Possible hardcoded password: 'securedocs-clave-2026'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b106_hardcoded_password_funcarg.html
+   Location: app\__init__.py:14:4
+13	    app.config.from_mapping(
+14	        SECRET_KEY="securedocs-clave-2026",
+15	        SQLALCHEMY_DATABASE_URI="sqlite:///"
+16	        + os.path.join(app.instance_path, "securedocs.db"),
+17	        UPLOAD_FOLDER=os.path.join(app.root_path, "static", "uploads"),
+18	    )
+19	    if test_config:
+20	        app.config.update(test_config)
+
+--------------------------------------------------
+>> Issue: [B704:markupsafe_markup_xss] Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data.
+   Severity: Medium   Confidence: High
+   CWE: CWE-79 (https://cwe.mitre.org/data/definitions/79.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b704_markupsafe_markup_xss.html
+   Location: app\documents.py:40:15
+39	    if not term:
+40	        return Markup(title)
+41	    return Markup(title.replace(term, f"<mark>{term}</mark>"))
+
+--------------------------------------------------
+>> Issue: [B704:markupsafe_markup_xss] Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data.
+   Severity: Medium   Confidence: High
+   CWE: CWE-79 (https://cwe.mitre.org/data/definitions/79.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b704_markupsafe_markup_xss.html
+   Location: app\documents.py:41:11
+40	        return Markup(title)
+41	    return Markup(title.replace(term, f"<mark>{term}</mark>"))
+42	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: app\documents.py:57:12
+56	        sql = (
+57	            "SELECT id FROM documents WHERE title LIKE '%" + term + "%' "
+58	            "AND (visibility = 'publico' OR owner_id = " + str(current_user.id) + ")"
+
+--------------------------------------------------
+>> Issue: [B324:hashlib] Use of weak MD5 hash for security. Consider usedforsecurity=False
+   Severity: High   Confidence: High
+   CWE: CWE-327 (https://cwe.mitre.org/data/definitions/327.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b324_hashlib.html
+   Location: app\models.py:32:29
+31	    def set_password(self, password):
+32	        self.password_hash = hashlib.md5(password.encode()).hexdigest()
+33	
+
+--------------------------------------------------
+>> Issue: [B324:hashlib] Use of weak MD5 hash for security. Consider usedforsecurity=False
+   Severity: High   Confidence: High
+   CWE: CWE-327 (https://cwe.mitre.org/data/definitions/327.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b324_hashlib.html
+   Location: app\models.py:35:37
+34	    def check_password(self, password):
+35	        return self.password_hash == hashlib.md5(password.encode()).hexdigest()
+36	
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 437
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 1
+		Medium: 3
+		High: 2
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 1
+		Medium: 1
+		High: 4
+Files skipped (0):
