@@ -22,7 +22,7 @@ DEMO_DOCS = [
 
 
 def seed_demo():
-    from .documents import save_file
+    from .storage import save_file
 
     users = {}
     for username, email, name, role, password in DEMO_USERS:
@@ -36,7 +36,7 @@ def seed_demo():
     for i, (title, desc, visibility, owner) in enumerate(DEMO_DOCS, start=1):
         content = f"{title}\n\n{desc}\n".encode()
         name = f"documento_{i}.txt"
-        stored = save_file(name, content)
+        stored = save_file(content)
         doc = Document(
             title=title,
             description=desc,

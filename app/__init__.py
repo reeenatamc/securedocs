@@ -1,5 +1,6 @@
 import os
 
+from dotenv import load_dotenv
 from flask import Flask, redirect, url_for
 from flask_login import LoginManager
 from flask_sqlalchemy import SQLAlchemy
@@ -11,12 +12,15 @@ csrf = CSRFProtect()
 
 
 def create_app(test_config=None):
+    load_dotenv()
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(
         SECRET_KEY="securedocs-clave-2026",
         SQLALCHEMY_DATABASE_URI="sqlite:///"
         + os.path.join(app.instance_path, "securedocs.db"),
-        UPLOAD_FOLDER=os.path.join(app.root_path, "static", "uploads"),
+        UPLOAD_FOLDER=os.path.join(app.instance_path, "uploads"),
+        MAX_CONTENT_LENGTH=10 * 1024 * 1024,
+        FILE_ENCRYPTION_KEY=os.environ.get("FILE_ENCRYPTION_KEY"),
         IDLE_TIMEOUT=15 * 60,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
@@ -24,6 +28,12 @@ def create_app(test_config=None):
     )
     if test_config:
         app.config.update(test_config)
+    key = app.config["FILE_ENCRYPTION_KEY"] or ""
+    if len(key) != 64:
+        raise RuntimeError(
+            "FILE_ENCRYPTION_KEY debe tener 64 caracteres hexadecimales (32 bytes). "
+            "Copia .env.example a .env y genera una con: python -c \"import secrets; print(secrets.token_hex(32))\""
+        )
 
     os.makedirs(app.instance_path, exist_ok=True)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)

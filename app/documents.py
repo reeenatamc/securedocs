@@ -1,22 +1,32 @@
-import os
+import io
 
 from flask import (
     Blueprint,
     abort,
-    current_app,
     flash,
     redirect,
     render_template,
     request,
+    send_file,
     url_for,
 )
 from flask_login import current_user, login_required
 from markupsafe import Markup, escape
 from sqlalchemy import or_, select
+from werkzeug.utils import secure_filename
 
 from . import db
 from .models import Document, User, assignments
 from .security import role_required
+from .storage import (
+    MAX_SIZE_MB,
+    UploadError,
+    delete_file,
+    load_file,
+    mimetype,
+    save_file,
+    validate_upload,
+)
 
 bp = Blueprint("docs", __name__, url_prefix="/documentos")
 
@@ -65,13 +75,6 @@ def highlight(title, term):
     return safe_title.replace(safe_term, Markup("<mark>%s</mark>") % term)
 
 
-def save_file(filename, data):
-    path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
-    with open(path, "wb") as fh:
-        fh.write(data)
-    return filename
-
-
 @bp.route("/")
 @login_required
 def list_documents():
@@ -91,10 +94,34 @@ def list_documents():
 def view_document(doc_id):
     doc = get_document(doc_id, can_view)
     owner = doc.owner.full_name
-    file_url = url_for("static", filename="uploads/" + doc.filename)
+    file_url = url_for("docs.download_document", doc_id=doc.id)
     return render_template(
         "docs/view.html", doc=doc, owner=owner, file_url=file_url,
         editable=can_edit(current_user, doc),
+    )
+
+
+@bp.route("/<int:doc_id>/descargar")
+@login_required
+def download_document(doc_id):
+    doc = get_document(doc_id, can_view)
+    return send_file(
+        io.BytesIO(load_file(doc.filename)),
+        mimetype=mimetype(doc.original_name),
+        as_attachment=True,
+        download_name=doc.original_name,
+    )
+
+
+@bp.app_errorhandler(413)
+def too_large(error):
+    return (
+        render_template(
+            "errors.html",
+            title="Archivo demasiado grande",
+            message=f"El límite es de {MAX_SIZE_MB} MB por archivo.",
+        ),
+        413,
     )
 
 
@@ -109,17 +136,26 @@ def new_document():
         title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
         visibility = request.form.get("visibility", "privado")
+        if visibility not in ("publico", "privado"):
+            visibility = "privado"
         upload = request.files.get("archivo")
-        if not title or upload is None or upload.filename == "":
-            flash("El título y el archivo son obligatorios.", "danger")
+        if not title or len(title) > 150 or upload is None or upload.filename == "":
+            flash("El título (hasta 150 caracteres) y el archivo son obligatorios.", "danger")
+            return render_template("docs/form.html", doc=None, students=_students()), 400
+        original = secure_filename(upload.filename) or "archivo"
+        data = upload.read()
+        try:
+            validate_upload(original, data)
+        except UploadError as error:
+            flash(str(error), "danger")
+            return render_template("docs/form.html", doc=None, students=_students()), 400
         else:
-            data = upload.read()
-            stored = save_file(upload.filename, data)
+            stored = save_file(data)
             doc = Document(
                 title=title,
-                description=description,
+                description=description[:2000],
                 filename=stored,
-                original_name=upload.filename,
+                original_name=original,
                 size=len(data),
                 visibility=visibility,
                 owner_id=current_user.id,
@@ -153,6 +189,7 @@ def edit_document(doc_id):
 @login_required
 def delete_document(doc_id):
     doc = get_document(doc_id, can_edit)
+    delete_file(doc.filename)
     db.session.delete(doc)
     db.session.commit()
     flash("Documento eliminado.", "info")
