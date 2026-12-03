@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if doc else 'Subir' }} documento{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ 'Editar documento' if doc else 'Subir documento' }}</h1>
+<form method="post" enctype="multipart/form-data" class="col-md-8">
+  <div class="mb-3"><label class="form-label" for="title">Título</label>
+    <input class="form-control" id="title" name="title" value="{{ doc.title if doc else '' }}" required maxlength="150"></div>
+  <div class="mb-3"><label class="form-label" for="description">Descripción</label>
+    <textarea class="form-control" id="description" name="description" rows="3" maxlength="2000">{{ doc.description if doc else '' }}</textarea></div>
+  <div class="mb-3"><label class="form-label" for="visibility">Visibilidad</label>
+    <select class="form-select" id="visibility" name="visibility">
+      <option value="privado" {% if doc and doc.visibility == 'privado' %}selected{% endif %}>Privado</option>
+      <option value="publico" {% if doc and doc.visibility == 'publico' %}selected{% endif %}>Público</option>
+    </select></div>
+  <div class="mb-3"><label class="form-label" for="assigned">Asignar a estudiantes</label>
+    <select class="form-select" id="assigned" name="assigned" multiple>
+      {% for s in students %}
+      <option value="{{ s.id }}" {% if doc and s in doc.assigned_to %}selected{% endif %}>{{ s.full_name }}</option>
+      {% endfor %}
+    </select></div>
+  {% if not doc %}
+  <div class="mb-3"><label class="form-label" for="archivo">Archivo</label>
+    <input class="form-control" id="archivo" name="archivo" type="file" required></div>
+  {% endif %}
+  <button class="btn btn-primary" type="submit">Guardar</button>
+</form>
+{% endblock %}
