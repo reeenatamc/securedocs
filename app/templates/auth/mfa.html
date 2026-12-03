@@ -1,19 +1,18 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% set auth_page = true %}
 {% block title %}Segundo factor{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-5">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h1 class="h4 mb-3">Verificación en dos pasos</h1>
-        <p class="text-muted">Escribe el código de 6 dígitos de tu aplicación autenticadora.</p>
-        <form method="post" autocomplete="off">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input class="form-control form-control-lg text-center mb-3" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus>
-          <button class="btn btn-primary w-100" type="submit">Verificar</button>
-        </form>
-      </div>
-    </div>
-  </div>
+<div class="auth-head">
+  <span class="auth-icon">{{ icon('smartphone') }}</span>
+  <h1>Verificación en dos pasos</h1>
+  <p>Escribe el código de 6 dígitos de tu aplicación autenticadora.</p>
 </div>
+<form method="post" autocomplete="off" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="visually-hidden" for="code">Código de verificación</label>
+  <input class="form-control otp-input" id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus autocomplete="one-time-code" placeholder="000000" data-otp>
+  <button class="btn btn-primary btn-block" type="submit">Verificar</button>
+</form>
+<p class="auth-hint">El código cambia cada 30 segundos.<br><a href="{{ url_for('auth.login') }}">Volver al inicio de sesión</a></p>
 {% endblock %}

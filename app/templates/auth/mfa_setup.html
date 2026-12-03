@@ -1,21 +1,30 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% set auth_page = true %}
+{% set auth_width = 'auth-card-wide' %}
 {% block title %}Configurar segundo factor{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h1 class="h4 mb-3">Configura tu segundo factor</h1>
-        <p>Escanea el código con Google Authenticator, Microsoft Authenticator o similar y escribe el código que aparece.</p>
-        <div class="text-center mb-3"><img src="{{ qr }}" alt="Código QR TOTP"></div>
-        <p class="small text-muted">Si no puedes escanear, ingresa el secreto <code>{{ secret }}</code>.</p>
-        <form method="post" autocomplete="off">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input class="form-control form-control-lg text-center mb-3" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
-          <button class="btn btn-primary w-100" type="submit">Activar</button>
-        </form>
-      </div>
-    </div>
-  </div>
+<div class="auth-head">
+  <span class="auth-icon">{{ icon('shield') }}</span>
+  <h1>Configura tu segundo factor</h1>
+  <p>Escanea el código con Google Authenticator, Microsoft Authenticator o similar y escribe el código que aparece.</p>
 </div>
+<div class="setup-grid">
+  <div class="qr-box"><img src="{{ qr }}" alt="Código QR TOTP"></div>
+  <ol class="steps">
+    <li>Abre tu aplicación autenticadora y elige agregar una cuenta.</li>
+    <li>Escanea el código QR con la aplicación.</li>
+    <li>Escribe abajo el código de 6 dígitos que aparece.</li>
+  </ol>
+</div>
+<div class="secret-row">
+  <span>Si no puedes escanear, ingresa el secreto</span>
+  <code class="secret">{{ secret }}</code>
+</div>
+<form method="post" autocomplete="off" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="visually-hidden" for="code">Código de verificación</label>
+  <input class="form-control otp-input" id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="000000" data-otp>
+  <button class="btn btn-primary btn-block" type="submit">Activar</button>
+</form>
 {% endblock %}
