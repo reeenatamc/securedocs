@@ -15,7 +15,7 @@ def create_app(test_config=None):
     load_dotenv()
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(
-        SECRET_KEY="securedocs-clave-2026",
+        SECRET_KEY=os.environ.get("SECRET_KEY"),
         SQLALCHEMY_DATABASE_URI="sqlite:///"
         + os.path.join(app.instance_path, "securedocs.db"),
         UPLOAD_FOLDER=os.path.join(app.instance_path, "uploads"),
@@ -28,6 +28,8 @@ def create_app(test_config=None):
     )
     if test_config:
         app.config.update(test_config)
+    if not app.config["SECRET_KEY"]:
+        raise RuntimeError("Falta SECRET_KEY. Copia .env.example a .env y genera una clave.")
     key = app.config["FILE_ENCRYPTION_KEY"] or ""
     if len(key) != 64:
         raise RuntimeError(

@@ -92,9 +92,42 @@ def burn_hash_time(password):
         pass
 
 
+CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
+
+ERRORS = {
+    403: ("Acceso denegado", "No tienes permiso para ver este recurso."),
+    404: ("No encontrado", "El recurso que buscas no existe."),
+    500: ("Error interno", "Ocurrió un error. Si se repite, avisa al administrador."),
+}
+
+
 def init_security(app):
     from flask import render_template
     from flask_wtf.csrf import CSRFError
+
+    @app.after_request
+    def security_headers(response):
+        response.headers["Content-Security-Policy"] = CSP
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if current_user.is_authenticated:
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    def error_page(code):
+        def handler(error):
+            title, message = ERRORS[code]
+            return render_template("errors.html", title=title, message=message), code
+
+        return handler
+
+    for code in ERRORS:
+        app.register_error_handler(code, error_page(code))
 
     @app.errorhandler(CSRFError)
     def csrf_error(error):
