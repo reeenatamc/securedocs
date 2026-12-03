@@ -54,7 +54,8 @@ def test_cp04_inyeccion_sql_sin_efecto(app, client):
         assert "Notas parciales" not in text(r)
     other = app.test_client()
     r = password_step(other, "admin' --", "x")
-    assert GENERIC in text(r)
+    assert r.status_code == 401
+    assert "/mfa" not in (r.location or "")
 
 
 # CP-05 Contraseña almacenada con Argon2id y sal (A04)

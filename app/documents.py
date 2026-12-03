@@ -12,7 +12,7 @@ from flask import (
 )
 from flask_login import current_user, login_required
 from markupsafe import Markup
-from sqlalchemy import or_, select, text
+from sqlalchemy import or_, select
 
 from . import db
 from .models import Document, User, assignments
@@ -51,16 +51,13 @@ def save_file(filename, data):
 @bp.route("/")
 @login_required
 def list_documents():
-    term = request.args.get("q", "").strip()
+    term = request.args.get("q", "").strip()[:100]
+    query = visible_documents(current_user)
     if term:
-        sql = (
-            "SELECT id FROM documents WHERE title LIKE '%" + term + "%' "
-            "AND (visibility = 'publico' OR owner_id = " + str(current_user.id) + ")"
-        )
-        ids = [row[0] for row in db.session.execute(text(sql))]
-        docs = Document.query.filter(Document.id.in_(ids)).all()
-    else:
-        docs = visible_documents(current_user).order_by(Document.created_at.desc()).all()
+        # El texto viaja como parámetro; se escapan los comodines de LIKE.
+        pattern = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query = query.filter(Document.title.ilike(f"%{pattern}%", escape="\\"))
+    docs = query.order_by(Document.created_at.desc()).all()
     rows = [(doc, highlight(doc.title, term)) for doc in docs]
     return render_template("docs/list.html", rows=rows, term=term)
 
