@@ -1,9 +1,10 @@
 """Controles de seguridad compartidos por los blueprints."""
+import time
 from datetime import datetime, timedelta
 from functools import wraps
 
-from flask import abort, request
-from flask_login import current_user, login_required
+from flask import abort, flash, redirect, request, session, url_for
+from flask_login import current_user, login_required, logout_user
 
 from . import db
 from .models import LoginAttempt, hasher
@@ -89,3 +90,18 @@ def burn_hash_time(password):
         hasher.verify(DUMMY_HASH, password)
     except Exception:  # nosec B110 - el resultado se descarta a propósito
         pass
+
+
+def init_security(app):
+    @app.before_request
+    def enforce_idle_timeout():
+        if not current_user.is_authenticated:
+            return None
+        now = time.time()
+        if now - session.get("last_seen", 0) > app.config["IDLE_TIMEOUT"]:
+            logout_user()
+            session.clear()
+            flash("La sesión se cerró por inactividad.", "info")
+            return redirect(url_for("auth.login"))
+        session["last_seen"] = now
+        return None

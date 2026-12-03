@@ -53,6 +53,7 @@ def _finish_login(user):
     record_attempt(user.username, client_ip(), success=True)
     session.clear()
     login_user(user)
+    session["last_seen"] = time.time()
     return redirect(url_for("auth.panel"))
 
 
@@ -156,7 +157,11 @@ def mfa_setup():
 
 @bp.route("/logout")
 def logout():
+    if current_user.is_authenticated:
+        current_user.rotate_session()
+        db.session.commit()
     logout_user()
+    session.clear()
     flash("Sesión cerrada.", "info")
     return redirect(url_for("auth.login"))
 
@@ -187,8 +192,13 @@ def change_password():
             for problem in password_problems(new, current_user.username):
                 flash(problem, "danger")
         else:
-            current_user.set_password(new)
+            user = current_user._get_current_object()
+            user.set_password(new)
+            user.rotate_session()
             db.session.commit()
+            # Las demás sesiones abiertas de esta cuenta quedan invalidadas.
+            login_user(user)
+            session["last_seen"] = time.time()
             flash("Contraseña actualizada.", "success")
             return redirect(url_for("auth.panel"))
     return render_template("auth/password.html")

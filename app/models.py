@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime
 
 from argon2 import PasswordHasher
@@ -30,6 +31,9 @@ class User(UserMixin, db.Model):
     totp_secret = db.Column(db.String(64))
     totp_confirmed = db.Column(db.Boolean, nullable=False, default=False)
     totp_last_counter = db.Column(db.Integer)
+    session_token = db.Column(
+        db.String(64), unique=True, index=True, default=lambda: secrets.token_hex(32)
+    )
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     documents = db.relationship("Document", back_populates="owner")
@@ -45,6 +49,13 @@ class User(UserMixin, db.Model):
         if hasher.check_needs_rehash(self.password_hash):
             self.set_password(password)
         return True
+
+    def get_id(self):
+        # La cookie guarda este token y no el id; al rotarlo, las sesiones viejas dejan de valer.
+        return self.session_token
+
+    def rotate_session(self):
+        self.session_token = secrets.token_hex(32)
 
     @property
     def role_name(self):
@@ -90,5 +101,6 @@ class LoginAttempt(db.Model):
 
 
 @login_manager.user_loader
-def load_user(user_id):
-    return db.session.get(User, int(user_id))
+def load_user(token):
+    user = User.query.filter_by(session_token=token).first()
+    return user if user is not None and user.active else None

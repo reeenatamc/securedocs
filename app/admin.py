@@ -71,8 +71,11 @@ def edit_user(user_id):
         else:
             user.email = request.form["email"]
             user.full_name = request.form["full_name"].strip()
+            active = request.form.get("active") == "on"
+            if user.role != request.form["role"] or user.active != active:
+                user.rotate_session()
             user.role = request.form["role"]
-            user.active = request.form.get("active") == "on"
+            user.active = active
             db.session.commit()
             flash("Usuario actualizado.", "success")
             return redirect(url_for("admin.users"))

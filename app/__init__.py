@@ -15,6 +15,10 @@ def create_app(test_config=None):
         SQLALCHEMY_DATABASE_URI="sqlite:///"
         + os.path.join(app.instance_path, "securedocs.db"),
         UPLOAD_FOLDER=os.path.join(app.root_path, "static", "uploads"),
+        IDLE_TIMEOUT=15 * 60,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "0") == "1",
     )
     if test_config:
         app.config.update(test_config)
@@ -32,11 +36,13 @@ def create_app(test_config=None):
     from .auth import bp as auth_bp
     from .cli import register_cli
     from .documents import bp as docs_bp
+    from .security import init_security
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(docs_bp)
     app.register_blueprint(admin_bp)
     register_cli(app)
+    init_security(app)
 
     @app.route("/")
     def index():
