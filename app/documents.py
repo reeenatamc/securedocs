@@ -35,6 +35,26 @@ def visible_documents(user):
     )
 
 
+def can_view(user, doc):
+    if user.role == "admin" or doc.owner_id == user.id:
+        return True
+    if doc.visibility == "publico":
+        return True
+    return user.role == "estudiante" and user in doc.assigned_to
+
+
+def can_edit(user, doc):
+    return user.role == "admin" or (user.role == "docente" and doc.owner_id == user.id)
+
+
+def get_document(doc_id, check):
+    """Carga el documento y corta con 403 si el usuario no tiene permiso sobre él."""
+    doc = db.get_or_404(Document, doc_id)
+    if not check(current_user, doc):
+        abort(403)
+    return doc
+
+
 def highlight(title, term):
     if not term:
         return Markup(title)
@@ -65,10 +85,13 @@ def list_documents():
 @bp.route("/<int:doc_id>")
 @login_required
 def view_document(doc_id):
-    doc = db.session.get(Document, doc_id)
+    doc = get_document(doc_id, can_view)
     owner = doc.owner.full_name
     file_url = url_for("static", filename="uploads/" + doc.filename)
-    return render_template("docs/view.html", doc=doc, owner=owner, file_url=file_url)
+    return render_template(
+        "docs/view.html", doc=doc, owner=owner, file_url=file_url,
+        editable=can_edit(current_user, doc),
+    )
 
 
 def _students():
@@ -111,9 +134,7 @@ def new_document():
 @bp.route("/<int:doc_id>/editar", methods=["GET", "POST"])
 @login_required
 def edit_document(doc_id):
-    if current_user.role not in ("admin", "docente"):
-        abort(403)
-    doc = db.session.get(Document, doc_id)
+    doc = get_document(doc_id, can_edit)
     if request.method == "POST":
         doc.title = request.form.get("title", doc.title).strip()
         doc.description = request.form.get("description", "").strip()
@@ -129,9 +150,7 @@ def edit_document(doc_id):
 @bp.route("/<int:doc_id>/eliminar", methods=["POST"])
 @login_required
 def delete_document(doc_id):
-    if current_user.role not in ("admin", "docente"):
-        abort(403)
-    doc = db.session.get(Document, doc_id)
+    doc = get_document(doc_id, can_edit)
     db.session.delete(doc)
     db.session.commit()
     flash("Documento eliminado.", "info")
