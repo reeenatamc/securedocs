@@ -1,0 +1,90 @@
+{# Piezas visuales compartidas: iconos en SVG y la marca. Sin estilos en línea por la CSP. #}
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if name == 'home' -%}
+<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
+{%- elif name == 'file' -%}
+<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>
+{%- elif name == 'upload' -%}
+<path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>
+{%- elif name == 'download' -%}
+<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/>
+{%- elif name == 'users' -%}
+<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/>
+{%- elif name == 'log' -%}
+<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>
+{%- elif name == 'key' -%}
+<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7"/><path d="m16 6 2.5 2.5"/><path d="m18.5 3.5 2 2"/>
+{%- elif name == 'logout' -%}
+<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
+{%- elif name == 'search' -%}
+<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+{%- elif name == 'plus' -%}
+<path d="M12 5v14M5 12h14"/>
+{%- elif name == 'chevron' -%}
+<path d="m9 6 6 6-6 6"/>
+{%- elif name == 'arrow-left' -%}
+<path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>
+{%- elif name == 'lock' -%}
+<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+{%- elif name == 'globe' -%}
+<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/>
+{%- elif name == 'pencil' -%}
+<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 3 21l.5-4.5z"/>
+{%- elif name == 'trash' -%}
+<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>
+{%- elif name == 'shield' -%}
+<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>
+{%- elif name == 'shield-alert' -%}
+<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="M12 8v5M12 16.5v.01"/>
+{%- elif name == 'check' -%}
+<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>
+{%- elif name == 'alert' -%}
+<path d="M10.3 4.2 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17v.01"/>
+{%- elif name == 'info' -%}
+<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>
+{%- elif name == 'x-circle' -%}
+<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>
+{%- elif name == 'menu' -%}
+<path d="M4 7h16M4 12h16M4 17h16"/>
+{%- elif name == 'folder' -%}
+<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+{%- elif name == 'smartphone' -%}
+<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/>
+{%- elif name == 'user' -%}
+<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro logo(cls='') -%}
+<svg class="logo {{ cls }}" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+  <rect width="32" height="32" class="logo-tile"/>
+  <path class="logo-sheet" d="M9.5 7.5h8.5l4.5 4.5v12.5h-13z"/>
+  <path class="logo-fold" d="M18 7.5V12h4.5"/>
+  <rect class="logo-lock" x="12.75" y="16.5" width="6.5" height="5"/>
+  <path class="logo-shackle" d="M14.25 16.5v-2.5h3.5v2.5"/>
+</svg>
+{%- endmacro %}
+
+{% macro initials(name) -%}
+{%- set parts = name.split() -%}
+{{- ((parts[0][:1] if parts else '?') ~ (parts[-1][:1] if parts|length > 1 else ''))|upper -}}
+{%- endmacro %}
+
+{% macro role_badge(role, label) -%}
+<span class="badge-soft role-{{ role }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro visibility_badge(visibility) -%}
+{% if visibility == 'publico' -%}
+<span class="badge-soft tone-success">{{ icon('globe') }}Público</span>
+{%- else -%}
+<span class="badge-soft tone-neutral">{{ icon('lock') }}Privado</span>
+{%- endif %}
+{%- endmacro %}
+
+{% macro file_kind(name) -%}
+{%- set ext = (name.rsplit('.', 1)[-1] if '.' in name else 'archivo')|lower -%}
+<span class="file-kind kind-{{ ext }}">{{ ext[:4]|upper }}</span>
+{%- endmacro %}

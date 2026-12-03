@@ -1,19 +1,77 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icon, role_badge %}
 {% block title %}Panel{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">Hola, {{ current_user.full_name }}</h1>
-<div class="row g-3">
-  <div class="col-md-4"><div class="card"><div class="card-body">
-    <div class="text-muted small">Rol</div><div class="fs-4">{{ current_user.role_name }}</div></div></div></div>
-  <div class="col-md-4"><div class="card"><div class="card-body">
-    <div class="text-muted small">Documentos propios</div><div class="fs-4">{{ stats.mios }}</div></div></div></div>
-  <div class="col-md-4"><div class="card"><div class="card-body">
-    <div class="text-muted small">Documentos en el sistema</div><div class="fs-4">{{ stats.documentos }}</div></div></div></div>
-</div>
-<div class="mt-4">
-  <a class="btn btn-primary" href="{{ url_for('docs.list_documents') }}">Ver documentos</a>
-  {% if current_user.role in ('admin', 'docente') %}
-  <a class="btn btn-outline-primary" href="{{ url_for('docs.new_document') }}">Subir documento</a>
+<header class="page-header">
+  <div>
+    <h1>Hola, {{ current_user.full_name }}</h1>
+    <p class="page-sub">Este es tu espacio en SecureDocs.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{{ url_for('docs.list_documents') }}">{{ icon('folder') }}Ver documentos</a>
+    {% if current_user.role in ('admin', 'docente') %}
+    <a class="btn btn-primary" href="{{ url_for('docs.new_document') }}">{{ icon('upload') }}Subir documento</a>
+    {% endif %}
+  </div>
+</header>
+
+<section class="stat-grid">
+  <div class="stat">
+    <div class="stat-label">Rol</div>
+    <div class="stat-value stat-value-text">{{ current_user.role_name }}</div>
+    <div class="stat-foot">{{ role_badge(current_user.role, '@' ~ current_user.username) }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Documentos propios</div>
+    <div class="stat-value">{{ stats.mios }}</div>
+    <div class="stat-foot">Subidos con tu cuenta</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Documentos en el sistema</div>
+    <div class="stat-value">{{ stats.documentos }}</div>
+    <div class="stat-foot">Total de la facultad</div>
+  </div>
+  {% if current_user.role == 'admin' %}
+  <div class="stat">
+    <div class="stat-label">Usuarios</div>
+    <div class="stat-value">{{ stats.usuarios }}</div>
+    <div class="stat-foot">Cuentas registradas</div>
+  </div>
   {% endif %}
-</div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Accesos rápidos</h2></div>
+  <div class="link-list">
+    <a class="link-row" href="{{ url_for('docs.list_documents') }}">
+      <span class="link-icon">{{ icon('folder') }}</span>
+      <span class="link-text"><strong>Documentos</strong><small>Busca y descarga los documentos que tienes disponibles.</small></span>
+      {{ icon('chevron', 'link-chevron') }}
+    </a>
+    {% if current_user.role in ('admin', 'docente') %}
+    <a class="link-row" href="{{ url_for('docs.new_document') }}">
+      <span class="link-icon">{{ icon('upload') }}</span>
+      <span class="link-text"><strong>Subir documento</strong><small>Publica un archivo y asígnalo a tus estudiantes.</small></span>
+      {{ icon('chevron', 'link-chevron') }}
+    </a>
+    {% endif %}
+    {% if current_user.role == 'admin' %}
+    <a class="link-row" href="{{ url_for('admin.users') }}">
+      <span class="link-icon">{{ icon('users') }}</span>
+      <span class="link-text"><strong>Usuarios y roles</strong><small>Crea cuentas, cambia roles y desactiva accesos.</small></span>
+      {{ icon('chevron', 'link-chevron') }}
+    </a>
+    <a class="link-row" href="{{ url_for('admin.audit_log') }}">
+      <span class="link-icon">{{ icon('log') }}</span>
+      <span class="link-text"><strong>Bitácora de auditoría</strong><small>Revisa los eventos de seguridad y la integridad de la cadena.</small></span>
+      {{ icon('chevron', 'link-chevron') }}
+    </a>
+    {% endif %}
+    <a class="link-row" href="{{ url_for('auth.change_password') }}">
+      <span class="link-icon">{{ icon('key') }}</span>
+      <span class="link-text"><strong>Cambiar contraseña</strong><small>Actualiza tu contraseña y cierra las demás sesiones.</small></span>
+      {{ icon('chevron', 'link-chevron') }}
+    </a>
+  </div>
+</section>
 {% endblock %}

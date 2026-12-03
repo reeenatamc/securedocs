@@ -1,38 +1,84 @@
 <!doctype html>
+{% from "_ui.html" import icon, logo, initials, role_badge %}
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}SecureDocs{% endblock %} · SecureDocs</title>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/InterVariable-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
-<body class="bg-light">
-<nav class="navbar navbar-expand navbar-dark bg-primary mb-4">
-  <div class="container">
-    <a class="navbar-brand fw-semibold" href="{{ url_for('auth.panel') }}">SecureDocs</a>
-    {% if current_user.is_authenticated %}
-    <ul class="navbar-nav me-auto">
-      <li class="nav-item"><a class="nav-link" href="{{ url_for('docs.list_documents') }}">Documentos</a></li>
-      {% if current_user.role == 'admin' %}
-      <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.users') }}">Usuarios</a></li>
-      <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.audit_log') }}">Bitácora</a></li>
-      {% endif %}
-    </ul>
-    <span class="navbar-text text-white me-3">{{ current_user.full_name }} ({{ current_user.role_name }})</span>
-    <a class="btn btn-sm btn-outline-light me-2" href="{{ url_for('auth.change_password') }}">Cambiar contraseña</a>
-    <a class="btn btn-sm btn-light" href="{{ url_for('auth.logout') }}">Salir</a>
-    {% endif %}
-  </div>
-</nav>
-<main class="container">
+{% macro flashes() %}
   {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-stack">
     {% for category, message in messages %}
-      <div class="alert alert-{{ category }}">{{ message }}</div>
+      {% set kind = {'danger': 'x-circle', 'success': 'check', 'warning': 'alert'}.get(category, 'info') %}
+      <div class="alert alert-{{ category }} flash" role="{{ 'alert' if category == 'danger' else 'status' }}">
+        {{ icon(kind, 'flash-icon') }}<div class="flash-text">{{ message }}</div>
+      </div>
     {% endfor %}
+  </div>
+  {% endif %}
   {% endwith %}
-  {% block content %}{% endblock %}
+{% endmacro %}
+{% set auth = auth_page or not current_user.is_authenticated %}
+{% set ep = request.endpoint or '' %}
+{% if auth %}
+<body class="auth-body">
+<main class="auth-shell">
+  <div class="auth-brand">{{ logo() }}<span>SecureDocs</span></div>
+  <div class="auth-card {{ auth_width or '' }}">
+{% else %}
+<body class="app-body">
+<input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Mostrar u ocultar el menú">
+<header class="topbar">
+  <label for="nav-toggle" class="topbar-menu" title="Menú">{{ icon('menu') }}</label>
+  <a class="brand" href="{{ url_for('auth.panel') }}">{{ logo() }}<span>SecureDocs</span></a>
+  <span class="avatar avatar-sm">{{ initials(current_user.full_name) }}</span>
+</header>
+<label for="nav-toggle" class="nav-scrim"></label>
+<aside class="sidebar" aria-label="Navegación principal">
+  <a class="brand" href="{{ url_for('auth.panel') }}">{{ logo() }}<span>SecureDocs</span></a>
+  <nav class="side-nav">
+    <a class="side-link {{ 'active' if ep == 'auth.panel' }}" href="{{ url_for('auth.panel') }}">{{ icon('home') }}Panel</a>
+    <a class="side-link {{ 'active' if ep in ('docs.list_documents', 'docs.view_document', 'docs.edit_document') }}" href="{{ url_for('docs.list_documents') }}">{{ icon('folder') }}Documentos</a>
+    {% if current_user.role in ('admin', 'docente') %}
+    <a class="side-link {{ 'active' if ep == 'docs.new_document' }}" href="{{ url_for('docs.new_document') }}">{{ icon('upload') }}Subir documento</a>
+    {% endif %}
+    {% if current_user.role == 'admin' %}
+    <div class="side-section">Administración</div>
+    <a class="side-link {{ 'active' if ep in ('admin.users', 'admin.new_user', 'admin.edit_user') }}" href="{{ url_for('admin.users') }}">{{ icon('users') }}Usuarios</a>
+    <a class="side-link {{ 'active' if ep == 'admin.audit_log' }}" href="{{ url_for('admin.audit_log') }}">{{ icon('log') }}Bitácora</a>
+    {% endif %}
+  </nav>
+  <div class="side-user">
+    <div class="side-user-id">
+      <span class="avatar">{{ initials(current_user.full_name) }}</span>
+      <div class="side-user-text">
+        <div class="side-user-name">{{ current_user.full_name }}</div>
+        {{ role_badge(current_user.role, current_user.role_name) }}
+      </div>
+    </div>
+    <a class="side-link {{ 'active' if ep == 'auth.change_password' }}" href="{{ url_for('auth.change_password') }}">{{ icon('key') }}Cambiar contraseña</a>
+    <a class="side-link" href="{{ url_for('auth.logout') }}">{{ icon('logout') }}Salir</a>
+  </div>
+</aside>
+<main class="app-main">
+  <div class="content {{ content_width or '' }}">
+{% endif %}
+    {{ flashes() }}
+    {% block content %}{% endblock %}
+{% if auth %}
+  </div>
+  <p class="auth-foot">Facultad de Ingenierías · UTPL</p>
 </main>
-<footer class="container text-muted small my-4">SecureDocs · Facultad de Ingenierías · UTPL</footer>
+{% else %}
+  </div>
+  <footer class="app-foot {{ content_width or '' }}">SecureDocs · Facultad de Ingenierías · UTPL</footer>
+</main>
+{% endif %}
 </body>
 </html>
