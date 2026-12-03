@@ -1,29 +1,72 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icon, visibility_badge, file_kind %}
 {% block title %}Documentos{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Documentos</h1>
+<header class="page-header">
+  <div>
+    <h1>Documentos</h1>
+    <p class="page-sub">
+      {% if current_user.role == 'admin' %}Todos los documentos de la facultad.
+      {% elif current_user.role == 'docente' %}Tus documentos y los documentos públicos.
+      {% else %}Documentos públicos y los que te asignaron tus docentes.{% endif %}
+    </p>
+  </div>
   {% if current_user.role in ('admin', 'docente') %}
-  <a class="btn btn-primary" href="{{ url_for('docs.new_document') }}">Subir documento</a>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{{ url_for('docs.new_document') }}">{{ icon('upload') }}Subir documento</a>
+  </div>
   {% endif %}
-</div>
-<form class="d-flex mb-3" method="get">
-  <input class="form-control me-2" name="q" value="{{ term }}" placeholder="Buscar por título" maxlength="100">
-  <button class="btn btn-outline-secondary" type="submit">Buscar</button>
-</form>
-<table class="table table-bordered bg-white">
-  <thead class="table-light"><tr><th>Título</th><th>Propietario</th><th>Visibilidad</th><th>Fecha</th></tr></thead>
-  <tbody>
-  {% for doc, title_html in rows %}
-    <tr>
-      <td><a href="{{ url_for('docs.view_document', doc_id=doc.id) }}">{{ title_html }}</a></td>
-      <td>{{ doc.owner.full_name }}</td>
-      <td>{{ doc.visibility }}</td>
-      <td>{{ doc.created_at.strftime('%d/%m/%Y') }}</td>
-    </tr>
+</header>
+
+<section class="panel">
+  <form class="toolbar" method="get" role="search">
+    <div class="search">
+      {{ icon('search', 'search-icon') }}
+      <label class="visually-hidden" for="q">Buscar por título</label>
+      <input class="form-control" id="q" name="q" value="{{ term }}" placeholder="Buscar por título" maxlength="100" type="search">
+    </div>
+    <button class="btn btn-secondary" type="submit">Buscar</button>
+    <span class="toolbar-count">{{ rows|length }} {{ 'documento' if rows|length == 1 else 'documentos' }}</span>
+  </form>
+  {% if rows %}
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead><tr><th>Título</th><th class="d-none d-md-table-cell">Propietario</th><th>Visibilidad</th><th class="d-none d-sm-table-cell">Fecha</th><th class="col-chevron"></th></tr></thead>
+      <tbody>
+      {% for doc, title_html in rows %}
+        <tr class="row-link">
+          <td>
+            <div class="doc-cell">
+              {{ file_kind(doc.original_name) }}
+              <div class="doc-cell-text">
+                <a class="doc-title stretched-link" href="{{ url_for('docs.view_document', doc_id=doc.id) }}">{{ title_html }}</a>
+                <span class="doc-file">{{ doc.original_name }}</span>
+              </div>
+            </div>
+          </td>
+          <td class="d-none d-md-table-cell">{{ doc.owner.full_name }}</td>
+          <td>{{ visibility_badge(doc.visibility) }}</td>
+          <td class="d-none d-sm-table-cell text-nowrap muted">{{ doc.created_at.strftime('%d/%m/%Y') }}</td>
+          <td class="col-chevron">{{ icon('chevron') }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
   {% else %}
-    <tr><td colspan="4" class="text-muted">No hay documentos.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+  <div class="empty">
+    <span class="empty-icon">{{ icon('search' if term else 'folder') }}</span>
+    <h2>No hay documentos.</h2>
+    {% if term %}
+    <p>Ningún título coincide con «{{ term }}».</p>
+    <a class="btn btn-secondary" href="{{ url_for('docs.list_documents') }}">Limpiar búsqueda</a>
+    {% elif current_user.role in ('admin', 'docente') %}
+    <p>Cuando subas un documento aparecerá aquí.</p>
+    <a class="btn btn-primary" href="{{ url_for('docs.new_document') }}">{{ icon('upload') }}Subir documento</a>
+    {% else %}
+    <p>Cuando un docente publique o te asigne un documento lo verás aquí.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
 {% endblock %}

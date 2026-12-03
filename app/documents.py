@@ -19,6 +19,7 @@ from . import db
 from .models import Document, User, assignments
 from .security import audit, role_required
 from .storage import (
+    ALLOWED,
     MAX_SIZE_MB,
     UploadError,
     delete_file,
@@ -29,6 +30,12 @@ from .storage import (
 )
 
 bp = Blueprint("docs", __name__, url_prefix="/documentos")
+
+
+@bp.context_processor
+def upload_limits():
+    """Datos para el texto de ayuda del formulario de subida."""
+    return {"allowed_extensions": sorted(ALLOWED), "max_size_mb": MAX_SIZE_MB}
 
 
 def visible_documents(user):

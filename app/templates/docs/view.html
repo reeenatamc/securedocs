@@ -1,16 +1,75 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icon, visibility_badge, file_kind, initials %}
 {% block title %}{{ doc.title }}{% endblock %}
 {% block content %}
-<h1 class="h3">{{ doc.title }}</h1>
-<p class="text-muted">Subido por {{ owner }} el {{ doc.created_at.strftime('%d/%m/%Y %H:%M') }} · {{ doc.visibility }}</p>
-<p>{{ doc.description }}</p>
-<p>Archivo: {{ doc.original_name }} ({{ doc.size }} bytes)</p>
-<a class="btn btn-primary" href="{{ file_url }}">Descargar</a>
-{% if editable %}
-<a class="btn btn-outline-secondary" href="{{ url_for('docs.edit_document', doc_id=doc.id) }}">Editar</a>
-<form class="d-inline" method="post" action="{{ url_for('docs.delete_document', doc_id=doc.id) }}">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <button class="btn btn-outline-danger" type="submit">Eliminar</button>
-</form>
-{% endif %}
+<a class="back-link" href="{{ url_for('docs.list_documents') }}">{{ icon('arrow-left') }}Documentos</a>
+<header class="page-header">
+  <div class="min-w-0">
+    <div class="title-row">
+      <h1 class="text-break">{{ doc.title }}</h1>
+      {{ visibility_badge(doc.visibility) }}
+    </div>
+    <p class="page-sub">Subido por {{ owner }} el {{ doc.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+  </div>
+  <div class="page-actions">
+    {% if editable %}
+    <a class="btn btn-secondary" href="{{ url_for('docs.edit_document', doc_id=doc.id) }}">{{ icon('pencil') }}Editar</a>
+    <form method="post" action="{{ url_for('docs.delete_document', doc_id=doc.id) }}" data-confirm="¿Eliminar este documento? No se puede deshacer.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-danger-soft" type="submit">{{ icon('trash') }}Eliminar</button>
+    </form>
+    {% endif %}
+    <a class="btn btn-primary" href="{{ file_url }}">{{ icon('download') }}Descargar</a>
+  </div>
+</header>
+
+<div class="detail-grid">
+  <section class="panel">
+    <div class="panel-head"><h2>Descripción</h2></div>
+    <div class="panel-body">
+      {% if doc.description %}
+      <p class="prose">{{ doc.description }}</p>
+      {% else %}
+      <p class="muted mb-0">Este documento no tiene descripción.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <aside class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>Archivo</h2></div>
+      <div class="panel-body">
+        <div class="file-card">
+          {{ file_kind(doc.original_name) }}
+          <div class="min-w-0">
+            <div class="file-name text-break">{{ doc.original_name }}</div>
+            <div class="muted small">{{ doc.size|filesizeformat }}</div>
+          </div>
+        </div>
+        <dl class="meta-list">
+          <div><dt>Propietario</dt><dd>{{ owner }}</dd></div>
+          <div><dt>Fecha</dt><dd>{{ doc.created_at.strftime('%d/%m/%Y %H:%M') }}</dd></div>
+          <div><dt>Visibilidad</dt><dd>{{ 'Pública' if doc.visibility == 'publico' else 'Privada' }}</dd></div>
+          <div><dt>Almacenamiento</dt><dd>Cifrado en el servidor</dd></div>
+        </dl>
+      </div>
+    </section>
+    {% if editable %}
+    <section class="panel">
+      <div class="panel-head"><h2>Asignado a</h2></div>
+      <div class="panel-body">
+        {% if doc.assigned_to %}
+        <ul class="people">
+          {% for s in doc.assigned_to %}
+          <li><span class="avatar avatar-sm">{{ initials(s.full_name) }}</span>{{ s.full_name }}</li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="muted mb-0">Sin estudiantes asignados.</p>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </aside>
+</div>
 {% endblock %}
